@@ -22,60 +22,6 @@
       gap: 16px 24px; margin-bottom: 28px;
     }
     .encabezado h1 { font-size: clamp(28px, 4vw, 36px); }
-    /* Selector de mes. El contenedor reserva el alto cerrado y el módulo se
-       despliega por encima del tablero, así lo de abajo no salta. */
-    .selector-mes { flex: 1 1 300px; max-width: 460px; min-width: 0; height: 120px; position: relative; }
-    .mm-modulo {
-      position: absolute; top: 0; left: 0; right: 0; z-index: 30; overflow: hidden;
-      display: flex; flex-direction: column; transition: background 0.25s, border-color 0.25s, box-shadow 0.25s;
-      background: var(--surface); border-radius: var(--radius-card); border: 1px solid var(--border);
-    }
-    .mm-modulo.abierto { background: var(--surface-alta); border-color: var(--border-fuerte); box-shadow: 0 16px 40px rgba(0,0,0,0.55); }
-    .mm-label { font-size: 14px; font-weight: 600; color: var(--text-secondary); line-height: 20px; }
-    .mm-meses button {
-      height: 44px; border: none; border-radius: 12px; background: transparent; color: var(--text);
-      font-family: inherit; font-size: var(--font-input); font-weight: 500; cursor: pointer;
-      -webkit-tap-highlight-color: transparent; transition: background 0.18s, color 0.18s;
-    }
-    .mm-meses .hoy { color: var(--accent); }
-    .mm-meses [aria-pressed="true"] { background: var(--btn); color: var(--btn-text); font-weight: 600; }
-    .mm-meses button:focus-visible, .mm-chevron:focus-visible { outline: 2px solid var(--text); outline-offset: -4px; }
-    .mm-meses [aria-pressed="true"]:focus-visible { outline-color: var(--btn-text); }
-
-    /* Mientras se anima, el panel que se va queda superpuesto al que entra */
-    .mm-modulo .saliendo { position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }
-
-    .mm-tira {
-      flex: none; display: flex; overflow-x: auto; overscroll-behavior-x: contain; padding: 10px 0 0;
-      scrollbar-width: none; user-select: none; -webkit-user-select: none;
-    }
-    .mm-tira::-webkit-scrollbar { display: none; }
-    /* El label queda fijo a la izquierda hasta que lo empuja el del año siguiente */
-    .mm-tira .mm-anio { flex: none; padding: 0 8px; }
-    .mm-tira .mm-label { position: sticky; left: 18px; display: block; width: max-content; margin-left: 10px; }
-    .mm-tira .mm-meses { display: flex; margin-top: 4px; }
-    .mm-tira .mm-meses button { width: 62px; }
-
-    .mm-calendario { flex: 0 1 auto; min-height: 0; max-height: min(420px, 56vh); overflow-y: auto; overscroll-behavior: contain; padding: 0 8px; }
-    .mm-calendario .mm-label { display: block; position: sticky; top: 0; z-index: 1; padding: 12px 10px 6px; background: var(--surface-alta); }
-    .mm-calendario .mm-meses { display: grid; grid-template-columns: repeat(6, 1fr); }
-    .mm-calendario .mm-meses button { font-size: 15px; }
-
-    .mm-chevron {
-      display: flex; align-items: center; justify-content: center; width: 100%; height: 40px;
-      position: relative; z-index: 2; margin-top: auto; flex: 0 1 auto; min-height: 0;
-      border: none; background: transparent; color: var(--text-secondary); cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .mm-chevron svg { flex: none; }
-    .abierto .mm-chevron { flex-shrink: 0; border-top: 1px solid var(--border); }
-    .abierto .mm-chevron svg { transform: rotate(180deg); }
-    @media (hover: hover) {
-      .mm-meses button:not([aria-pressed="true"]):hover { background: var(--muted-fill); }
-      .mm-chevron:hover { color: var(--text); }
-    }
-    @media (prefers-reduced-motion: reduce) { .mm-modulo { transition: none; } }
-
     .estado { font-size: 15px; color: var(--text-secondary); padding: 24px 0; }
 
     .columnas { display: flex; flex-wrap: wrap; gap: 8px 40px; align-items: flex-start; }

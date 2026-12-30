@@ -17,7 +17,8 @@
   <style>
     .contenido { max-width: 1120px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 48px) 0; }
 
-    .encabezado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; margin-bottom: 24px; }
+    .encabezado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-bottom: 20px; }
+    .switch-wrap { margin-bottom: 16px; }
     h1 { font-size: clamp(28px, 4vw, 36px); }
     .estado { font-size: 15px; color: var(--text-secondary); padding: 24px 0; }
 
@@ -102,8 +103,9 @@
 <div class="contenido">
   <div class="encabezado">
     <h1>Análisis global</h1>
-    <div id="switchCompartidos"></div>
+    <div class="selector-mes" id="selectorMes"><span class="sk" style="height: 100%; border-radius: var(--radius-card)" aria-hidden="true"></span></div>
   </div>
+  <div class="switch-wrap" id="switchCompartidos"></div>
 
   <div id="carga">
     <p class="carga-mensaje" id="cargaMensaje" role="status"></p>
@@ -152,7 +154,7 @@
 
     <section class="seccion">
       <h2>Cuotas</h2>
-      <p class="bajada">Lo que pagás en cuotas cada mes. Tocá un mes para ver qué compras tienen cuota ese mes.</p>
+      <p class="bajada">Lo que pagás en cuotas cada mes. Elegí un mes, arriba o en el gráfico, para ver qué compras tienen cuota ese mes.</p>
       <div class="fila-cuotas">
         <div class="card">
           <div class="grafico" id="grafCuotas"></div>
@@ -186,6 +188,7 @@
 <script src="config.js"></script>
 <script src="comun.js"></script>
 <script src="formulario.js"></script>
+<script src="selector-mes.js"></script>
 <script src="analisis.js"></script>
 </body>
 </html>

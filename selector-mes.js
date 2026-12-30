@@ -1,9 +1,12 @@
 // Selector de mes: una tira de meses con scroll horizontal y el label del año
 // arriba. El chevron la despliega como calendario, con todos los meses y años.
 //
-// montarSelectorMes(cont, { mes, anio, anioMin, anioMax, alElegir })
+// montarSelectorMes(cont, { mes, anio, anioMin, anioMax, opcional, alElegir })
 // - mes va de 1 a 12.
 // - alElegir(mes, anio) se llama al tocar un mes. Scrollear no cambia el mes.
+// - opcional: puede no haber ningún mes elegido. Arranca así si no se pasa mes,
+//   y tocar el mes elegido lo saca y llama a alElegir(null, null).
+// Devuelve { marcar(mes, anio) } para cambiar el mes desde afuera, sin avisar.
 
 // Resorte: arranca suave (ease-in), frena suave (ease-out) y se pasa un poco
 // antes de asentarse. Con menos amortiguación rebota más. Va de 0 a 1.
@@ -13,10 +16,12 @@ function resorte(t, amortiguacion) {
   return 1 - Math.exp(-7 * t) * (Math.cos(wd * t) + 7 / wd * Math.sin(wd * t));
 }
 
-function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, alElegir }) {
+function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, opcional, alElegir }) {
   const hoy = new Date();
   const claveHoy = hoy.getFullYear() * 12 + hoy.getMonth();
-  let elegido = anio * 12 + mes - 1; // cada mes se identifica como año * 12 + (0 a 11)
+  let elegido = mes ? anio * 12 + mes - 1 : null; // cada mes se identifica como año * 12 + (0 a 11)
+  // Donde se para el scroll y el foco: el mes elegido o, si no hay, el actual
+  const referencia = () => elegido ?? Math.min(anioMax * 12 + 11, Math.max(anioMin * 12, claveHoy));
 
   const anios = [];
   for (let a = anioMin; a <= anioMax; a++) anios.push(a);
@@ -68,7 +73,7 @@ function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, alElegir }) {
   function marcar() {
     [tira, calendario].forEach(panel => {
       panel.querySelectorAll("[data-k]").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.k) === elegido));
-      enfocable(panel, elegido);
+      enfocable(panel, referencia());
     });
   }
 
@@ -87,7 +92,7 @@ function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, alElegir }) {
     modulo.classList.toggle("abierto", abrir);
     chevron.setAttribute("aria-expanded", abrir);
     chevron.setAttribute("aria-label", abrir ? "Cerrar el calendario" : "Ver todos los meses y años");
-    centrar(entra, boton(entra, elegido), false);
+    centrar(entra, boton(entra, referencia()), false);
 
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) animar(desde, entra, sale, abrir);
   }
@@ -126,16 +131,19 @@ function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, alElegir }) {
   let altoAbierto = 0;
 
   function elegir(k) {
-    const cambio = k !== elegido;
-    elegido = k;
+    const sacar = opcional && k === elegido;
+    const cambio = sacar || k !== elegido;
+    elegido = sacar ? null : k;
     marcar();
+    enfocable(tira, k);
     if (abierto()) {
       desplegar(false);
       boton(tira, k).focus({ preventScroll: true });
     } else {
       centrar(tira, boton(tira, k), true);
     }
-    if (cambio) alElegir(k % 12 + 1, Math.floor(k / 12));
+    if (sacar) alElegir(null, null);
+    else if (cambio) alElegir(k % 12 + 1, Math.floor(k / 12));
   }
 
   // ---------- Con mouse, la tira también se arrastra ----------
@@ -188,5 +196,13 @@ function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, alElegir }) {
   document.addEventListener("pointerdown", e => { if (abierto() && !cont.contains(e.target)) desplegar(false); });
 
   marcar();
-  centrar(tira, boton(tira, elegido), false);
+  centrar(tira, boton(tira, referencia()), false);
+
+  return {
+    marcar(m, a) {
+      elegido = m ? a * 12 + m - 1 : null;
+      marcar();
+      if (elegido !== null && !abierto()) centrar(tira, boton(tira, elegido), true);
+    }
+  };
 }
