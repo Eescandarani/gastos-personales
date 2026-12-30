@@ -55,23 +55,15 @@ function crearFormulario(contenedor, prefijo) {
           <button type="button" class="stepper-btn" id="${id("cuotasPlus")}" aria-label="Más cuotas">+</button>
         </div>
       </div>
-      <div class="field mes-anio-row">
-        <div class="mes-anio-item">
-          <label for="${id("mes")}">Mes</label>
-          <div class="select-wrap"><select id="${id("mes")}"></select></div>
-        </div>
-        <div class="mes-anio-item">
-          <label for="${id("anio")}">Año</label>
-          <div class="select-wrap"><select id="${id("anio")}"></select></div>
-        </div>
+      <div class="mes-cab">
+        <span class="stepper-label">Mes de pago</span>
+        <span class="valor" id="${id("mesElegido")}" aria-live="polite"></span>
       </div>
+      <div class="selector-mes en-form" id="${id("mes")}"></div>
     </div>
   `;
 
   const el = nombre => document.getElementById(id(nombre));
-
-  MESES.forEach((m, i) => el("mes").add(new Option(m, i)));
-  for (let y = hoy.getFullYear() - 1; y <= 2030; y++) el("anio").add(new Option(y, y));
 
   // Estado que no vive en un input
   let medio = "Crédito";
@@ -82,6 +74,23 @@ function crearFormulario(contenedor, prefijo) {
   // viejo marcado como compartido no le quite la división por dos.
   let compartido = false;
   let cuotasBloqueadas = false;
+  let mes = hoy.getMonth(); // de 0 a 11, como lo guarda el script
+  let anio = hoy.getFullYear();
+
+  let selector = null;
+  let anioMin = hoy.getFullYear() - 1, anioMax = 2030;
+  function montarMes() {
+    const cont = document.createElement("div");
+    cont.className = el("mes").className;
+    cont.id = el("mes").id;
+    el("mes").replaceWith(cont);
+    selector = montarSelectorMes(cont, {
+      mes: mes + 1, anio, anioMin, anioMax, enFlujo: true,
+      alElegir: (m, a) => { mes = m - 1; anio = a; pintarMes(); }
+    });
+  }
+
+  function pintarMes() { el("mesElegido").textContent = `${MESES[mes]} ${anio}`; }
 
   function pintarMedio() {
     el("chipCredito").classList.toggle("active", medio === "Crédito");
@@ -145,8 +154,8 @@ function crearFormulario(contenedor, prefijo) {
         categoria: el("categoria").value,
         medioPago: medio,
         compartido: compartido ? "Si" : "No",
-        mesResumen: parseInt(el("mes").value),
-        anioResumen: parseInt(el("anio").value),
+        mesResumen: mes,
+        anioResumen: anio,
         cuotas: medio === "Crédito" ? cuotas : 1,
         tipoInversion: tipo
       };
@@ -179,15 +188,18 @@ function crearFormulario(contenedor, prefijo) {
       medio = d.medioPago === "Contado" ? "Contado" : "Crédito";
       cuotas = medio === "Crédito" ? (d.cuotas || 1) : 1;
       compartido = d.compartido === "Si";
-      el("mes").value = d.mesResumen;
-      el("anio").value = d.anioResumen;
-      // Si el año quedó fuera de la lista, se agrega para no perderlo
-      if (el("anio").value !== String(d.anioResumen)) {
-        el("anio").add(new Option(d.anioResumen, d.anioResumen), 0);
-        el("anio").value = d.anioResumen;
+      mes = Number(d.mesResumen);
+      anio = Number(d.anioResumen);
+      // Si el año quedó fuera del selector, se amplía para no perderlo
+      if (anio < anioMin || anio > anioMax) {
+        anioMin = Math.min(anioMin, anio);
+        anioMax = Math.max(anioMax, anio);
+        montarMes();
+      } else {
+        selector.marcar(mes + 1, anio);
       }
 
-      pintarCategoria(); pintarMedio(); pintarCuotas();
+      pintarMes(); pintarCategoria(); pintarMedio(); pintarCuotas();
     },
 
     // Limpia lo que se carga en cada gasto. Medio, mes y año quedan como estaban.
@@ -215,8 +227,7 @@ function crearFormulario(contenedor, prefijo) {
     }
   };
 
-  el("mes").value = hoy.getMonth();
-  el("anio").value = hoy.getFullYear();
+  montarMes(); pintarMes();
   pintarMedio(); pintarCuotas();
 
   return api;

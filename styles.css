@@ -93,8 +93,6 @@ h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
   font-size: 20px; color: var(--label); pointer-events: none;
 }
 
-.mes-anio-row { flex-direction: row; align-items: flex-start; padding: 0; }
-.mes-anio-item { flex: 1; display: flex; flex-direction: column; padding: 14px 16px 10px; }
 
 .chips {
   display: flex; gap: 8px; padding: 14px 16px;
@@ -331,7 +329,7 @@ body { padding-bottom: calc(var(--navbar-alto) + 32px + env(safe-area-inset-bott
 
 /* Selector de mes. El contenedor reserva el alto cerrado y el módulo se
    despliega por encima del tablero, así lo de abajo no salta. */
-.selector-mes { flex: 1 1 300px; max-width: 460px; min-width: 0; height: 120px; position: relative; }
+.selector-mes { flex: 1 1 300px; max-width: 460px; min-width: 0; --alto: 120px; height: var(--alto); position: relative; }
 .mm-modulo {
   position: absolute; top: 0; left: 0; right: 0; z-index: 30; overflow: hidden;
   display: flex; flex-direction: column; transition: background 0.25s, border-color 0.25s, box-shadow 0.25s;
@@ -382,3 +380,13 @@ body { padding-bottom: calc(var(--navbar-alto) + 32px + env(safe-area-inset-bott
   .mm-chevron:hover { color: var(--text); }
 }
 @media (prefers-reduced-motion: reduce) { .mm-modulo { transition: none; } }
+
+/* Dentro del formulario es un campo más de la tarjeta y empuja lo de abajo */
+.selector-mes.en-form { --alto: 118px; max-width: none; height: auto; }
+.en-form .mm-modulo, .en-form .mm-modulo.abierto {
+  position: relative; z-index: auto; border: none; border-radius: 0;
+  background: var(--surface); box-shadow: none;
+}
+.en-form .mm-calendario .mm-label { background: var(--surface); }
+.mes-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 16px 2px; }
+.mes-cab .valor { font-size: var(--font-input); font-weight: 500; }

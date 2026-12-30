@@ -1,11 +1,13 @@
 // Selector de mes: una tira de meses con scroll horizontal y el label del año
 // arriba. El chevron la despliega como calendario, con todos los meses y años.
 //
-// montarSelectorMes(cont, { mes, anio, anioMin, anioMax, opcional, alElegir })
+// montarSelectorMes(cont, { mes, anio, anioMin, anioMax, opcional, enFlujo, alElegir })
 // - mes va de 1 a 12.
 // - alElegir(mes, anio) se llama al tocar un mes. Scrollear no cambia el mes.
 // - opcional: puede no haber ningún mes elegido. Arranca así si no se pasa mes,
 //   y tocar el mes elegido lo saca y llama a alElegir(null, null).
+// - enFlujo: al desplegarse empuja lo que tiene abajo en vez de taparlo, y
+//   scrollea lo necesario para que el calendario se vea entero.
 // Devuelve { marcar(mes, anio) } para cambiar el mes desde afuera, sin avisar.
 
 // Resorte: arranca suave (ease-in), frena suave (ease-out) y se pasa un poco
@@ -16,7 +18,8 @@ function resorte(t, amortiguacion) {
   return 1 - Math.exp(-7 * t) * (Math.cos(wd * t) + 7 / wd * Math.sin(wd * t));
 }
 
-function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, opcional, alElegir }) {
+function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, opcional, enFlujo, alElegir }) {
+  const idCalendario = "mm-" + nuevoId(); // puede haber más de un selector en la página
   const hoy = new Date();
   const claveHoy = hoy.getFullYear() * 12 + hoy.getMonth();
   let elegido = mes ? anio * 12 + mes - 1 : null; // cada mes se identifica como año * 12 + (0 a 11)
@@ -39,8 +42,8 @@ function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, opcional, alEleg
   cont.innerHTML = `
     <div class="mm-modulo">
       <div class="mm-tira" role="group" aria-label="Elegir mes">${lista}</div>
-      <div class="mm-calendario hidden" id="mmCalendario" role="group" aria-label="Todos los meses y años">${lista}</div>
-      <button type="button" class="mm-chevron" aria-expanded="false" aria-controls="mmCalendario" aria-label="Ver todos los meses y años">
+      <div class="mm-calendario hidden" id="${idCalendario}" role="group" aria-label="Todos los meses y años">${lista}</div>
+      <button type="button" class="mm-chevron" aria-expanded="false" aria-controls="${idCalendario}" aria-label="Ver todos los meses y años">
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6l5 5 5-5"/></svg>
       </button>
     </div>`;
@@ -77,7 +80,7 @@ function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, opcional, alEleg
     });
   }
 
-  function desplegar(abrir) {
+  function desplegar(abrir, animado = true) {
     const entra = abrir ? calendario : tira;
     const sale = abrir ? tira : calendario;
     const desde = modulo.offsetHeight; // si se toca a mitad de la animación, sigue desde ahí
@@ -94,14 +97,32 @@ function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, opcional, alEleg
     chevron.setAttribute("aria-label", abrir ? "Cerrar el calendario" : "Ver todos los meses y años");
     centrar(entra, boton(entra, referencia()), false);
 
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) animar(desde, entra, sale, abrir);
+    if (animado && !matchMedia("(prefers-reduced-motion: reduce)").matches) animar(desde, entra, sale, abrir);
+    if (enFlujo && abrir) mostrarEntero();
+  }
+
+  // Acompaña el despliegue con el scroll del modal o de la página, sin que el
+  // módulo se vaya por arriba. El padding de abajo ya contempla la barra.
+  function mostrarEntero() {
+    const hoja = cont.closest(".sheet");
+    const scroller = hoja || document.scrollingElement;
+    const aire = parseFloat(getComputedStyle(hoja || document.body).paddingBottom);
+    const hasta = performance.now() + 500;
+    (function paso() {
+      if (!abierto()) return;
+      const borde = hoja ? hoja.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+      const m = modulo.getBoundingClientRect();
+      const falta = Math.min(m.bottom - (borde.bottom - aire), m.top - borde.top - 16);
+      if (falta > 0) scroller.scrollTop += falta;
+      if (performance.now() < hasta) requestAnimationFrame(paso);
+    })();
   }
 
   // El alto y el giro del chevron siguen el mismo resorte; los paneles se funden.
   let animaciones = [];
   function animar(desde, entra, sale, abrir) {
     const hasta = modulo.offsetHeight;
-    const cerrado = cont.offsetHeight;
+    const cerrado = parseFloat(getComputedStyle(cont).getPropertyValue("--alto"));
     const recorrido = Math.max(1, (abrir ? hasta : altoAbierto) - cerrado);
     if (abrir) altoAbierto = hasta;
 
@@ -193,16 +214,24 @@ function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, opcional, alEleg
     desplegar(false);
     chevron.focus({ preventScroll: true });
   });
-  document.addEventListener("pointerdown", e => { if (abierto() && !cont.contains(e.target)) desplegar(false); });
+  // En flujo no se cierra al tocar afuera: movería el botón que se está tocando
+  if (!enFlujo) document.addEventListener("pointerdown", e => { if (abierto() && !cont.contains(e.target)) desplegar(false); });
 
   marcar();
+  // También centra cuando se hace visible, por ejemplo al abrirse un modal
+  let ancho = 0;
+  new ResizeObserver(() => {
+    if (!ancho && tira.clientWidth) centrar(tira, boton(tira, referencia()), false);
+    if (!cont.clientWidth || tira.clientWidth) ancho = tira.clientWidth;
+  }).observe(cont);
   centrar(tira, boton(tira, referencia()), false);
 
   return {
     marcar(m, a) {
       elegido = m ? a * 12 + m - 1 : null;
       marcar();
-      if (elegido !== null && !abierto()) centrar(tira, boton(tira, elegido), true);
+      if (abierto()) desplegar(false, false);
+      if (elegido !== null) centrar(tira, boton(tira, elegido), true);
     }
   };
 }
