@@ -15,7 +15,9 @@ const $ = id => document.getElementById(id);
 let personales = [];     // lo que devolvió el script de gastos personales
 let compartidos = null;  // tu parte de los compartidos, o null si no cargaron
 let gastos = [];         // personales + compartidos según el switch
-let mesCuotas = null; // mes elegido en el gráfico de cuotas (clave) o null
+let mesElegido = null;   // mes elegido (clave) o null: se marca en los gráficos y filtra las cuotas
+let selectorMes = null;  // se monta cuando llegan los datos
+const graficos = {};     // cada uno con fijar(clave), que deja marcado ese mes
 
 // ---------- Utilidades ----------
 
@@ -167,6 +169,7 @@ function graficoLinea(cont, meses, valores, opciones = {}) {
   const zona = nodo("rect", { x: MARGEN.izq, y: MARGEN.arr, width: plotW, height: plotH, class: "zona", tabindex: 0, "aria-label": `${opciones.titulo}: usá las flechas para recorrer los meses` }, svg);
   const tip = crearTooltip(cont);
   let actual = meses.length - 1;
+  let fijo = -1; // el mes elegido queda marcado cuando no se está recorriendo el gráfico
 
   function marcar(i) {
     actual = i;
@@ -177,6 +180,7 @@ function graficoLinea(cont, meses, valores, opciones = {}) {
     tip.mostrar(x, y, etiquetaLarga(meses[i]), [{ nombre: opciones.serie || "Total", valor: plata(valores[i]), color: AZUL }]);
   }
   function limpiar() {
+    if (fijo >= 0) return marcar(fijo);
     guia.setAttribute("visibility", "hidden"); punto.setAttribute("visibility", "hidden");
     tip.ocultar();
   }
@@ -195,6 +199,8 @@ function graficoLinea(cont, meses, valores, opciones = {}) {
     if ((e.key === "Enter" || e.key === " ") && opciones.alElegir) { opciones.alElegir(meses[actual]); e.preventDefault(); }
   });
   if (opciones.alElegir) zona.addEventListener("click", e => opciones.alElegir(meses[indice(e)]));
+
+  return { fijar(k) { fijo = meses.indexOf(k); limpiar(); } };
 }
 
 // ---------- Columnas apiladas ----------
@@ -217,6 +223,7 @@ function graficoColumnas(cont, meses, series) {
   ejes(svg, ancho, alto, meses, xDe, esc);
   const tip = crearTooltip(cont);
   const grupos = [];
+  let fijo = -1;
 
   function mostrar(i) {
     grupos.forEach((otro, j) => otro.setAttribute("opacity", j === i ? 1 : 0.45));
@@ -225,7 +232,11 @@ function graficoColumnas(cont, meses, series) {
       { nombre: "Total", valor: plata(totales[i]) }
     ]);
   }
-  function ocultar() { grupos.forEach(otro => otro.setAttribute("opacity", 1)); tip.ocultar(); }
+  function ocultar() {
+    if (fijo >= 0) return mostrar(fijo);
+    grupos.forEach(otro => otro.setAttribute("opacity", 1));
+    tip.ocultar();
+  }
   // El mes sale de la posición horizontal, así el dedo puede recorrer las columnas
   const indice = e => {
     const r = svg.getBoundingClientRect();
@@ -260,6 +271,8 @@ function graficoColumnas(cont, meses, series) {
     hit.addEventListener("blur", ocultar);
   });
   seguirPuntero(cont, svg, e => mostrar(indice(e)), ocultar);
+
+  return { fijar(k) { fijo = meses.indexOf(k); ocultar(); } };
 }
 
 // ---------- Tablas (vista accesible de cada gráfico) ----------
@@ -310,7 +323,7 @@ function pintarGastado() {
   const meses = rango(...extremos(lista));
   const suma = sumarPorMes(lista);
   const valores = meses.map(k => suma[k] || 0);
-  graficoLinea($("grafGastado"), meses, valores, { titulo: "Gastado por mes", serie: "Gastado" });
+  graficos.gastado = graficoLinea($("grafGastado"), meses, valores, { titulo: "Gastado por mes", serie: "Gastado" });
   tabla($("tablaGastado"), ["Mes", "Gastado"], meses.map((k, i) => [etiquetaLarga(k), plata(valores[i])]).reverse());
 }
 
@@ -331,7 +344,7 @@ function pintarInvertido() {
     span.append(i, document.createTextNode(s.nombre));
     return span;
   }));
-  graficoColumnas($("grafInvertido"), meses, series);
+  graficos.invertido = graficoColumnas($("grafInvertido"), meses, series);
   tabla($("tablaInvertido"), ["Mes", ...series.map(s => s.nombre), "Total"],
     meses.map((k, i) => [etiquetaLarga(k), ...series.map(s => plata(s.valores[i])), plata(series.reduce((a, s) => a + s.valores[i], 0))]).reverse());
 }
@@ -342,9 +355,9 @@ function pintarCuotas() {
   const meses = rango(...extremos(lista));
   const suma = sumarPorMes(lista);
   const valores = meses.map(k => suma[k] || 0);
-  graficoLinea($("grafCuotas"), meses, valores, {
+  graficos.cuotas = graficoLinea($("grafCuotas"), meses, valores, {
     titulo: "Cuotas por mes", serie: "En cuotas", marcadores: true,
-    alElegir: k => { mesCuotas = mesCuotas === k ? null : k; pintarListaCuotas(); }
+    alElegir: k => elegirMes(mesElegido === k ? null : k)
   });
   tabla($("tablaCuotas"), ["Mes", "En cuotas"], meses.map((k, i) => [etiquetaLarga(k), plata(valores[i])]).reverse());
   pintarListaCuotas();
@@ -374,11 +387,11 @@ function comprasEnCuotas() {
 function pintarListaCuotas() {
   // Las compras ya terminadas no se muestran
   const lista = comprasEnCuotas()
-    .filter(c => c.faltan > 0 && (mesCuotas === null || c.meses.includes(mesCuotas)))
+    .filter(c => c.faltan > 0 && (mesElegido === null || c.meses.includes(mesElegido)))
     .sort((a, b) => b.faltan - a.faltan || b.ultimo - a.ultimo);
 
-  $("cuotasTitulo").textContent = mesCuotas === null ? `Gastos en cuotas · ${lista.length}` : `${etiquetaLarga(mesCuotas)} · ${lista.length}`;
-  $("cuotasTodas").classList.toggle("hidden", mesCuotas === null);
+  $("cuotasTitulo").textContent = mesElegido === null ? `Gastos en cuotas · ${lista.length}` : `${etiquetaLarga(mesElegido)} · ${lista.length}`;
+  $("cuotasTodas").classList.toggle("hidden", mesElegido === null);
   $("cuotasAlDia").textContent = `Cuotas pagas al mes actual (${MESES[new Date().getMonth()].toLowerCase()} ${new Date().getFullYear()}).`;
 
   if (!lista.length) {
@@ -428,7 +441,29 @@ function pintarListaCuotas() {
   }));
 }
 
-$("cuotasTodas").addEventListener("click", () => { mesCuotas = null; pintarListaCuotas(); });
+$("cuotasTodas").addEventListener("click", () => elegirMes(null));
+
+// Se puede elegir desde el selector, el gráfico de cuotas o "Ver todas": los
+// tres quedan siempre sincronizados.
+function elegirMes(k) {
+  mesElegido = k;
+  if (k === null) selectorMes.marcar(null);
+  else selectorMes.marcar(k % 12 + 1, Math.floor(k / 12));
+  fijarMes();
+  pintarListaCuotas();
+}
+
+function fijarMes() { Object.values(graficos).forEach(g => g.fijar(mesElegido)); }
+
+function montarSelector() {
+  const [desde, hasta] = extremos(personales.concat(compartidos || []));
+  selectorMes = montarSelectorMes($("selectorMes"), {
+    anioMin: Math.floor(desde / 12),
+    anioMax: Math.floor(hasta / 12),
+    opcional: true,
+    alElegir: (mes, anio) => elegirMes(mes ? anio * 12 + mes - 1 : null)
+  });
+}
 
 function pintarTodo() {
   const con = compartidos && switchCompartidos.prendido();
@@ -439,6 +474,7 @@ function pintarTodo() {
   pintarGastado();
   pintarInvertido();
   pintarCuotas();
+  fijarMes();
 }
 
 // Los gráficos se redibujan al cambiar el ancho (girar el teléfono, achicar la ventana)
@@ -450,12 +486,13 @@ new ResizeObserver(entradas => {
 
 function mostrarEstado(mensaje) {
   ocultarCarga();
+  $("selectorMes").classList.add("hidden");
   $("estado").textContent = mensaje;
   $("estado").classList.remove("hidden");
 }
 
 const switchCompartidos = montarSwitchCompartidos($("switchCompartidos"), () => {
-  if (personales.length) { mesCuotas = null; pintarTodo(); }
+  if (personales.length) pintarTodo();
 });
 
 mostrarCarga();
@@ -476,6 +513,7 @@ Promise.all([
   ocultarCarga();
   $("secciones").classList.remove("hidden");
   anchoPrevio = $("secciones").clientWidth;
+  montarSelector();
   pintarTodo();
 })
 .catch(() => {

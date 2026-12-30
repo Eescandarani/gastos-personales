@@ -29,15 +29,15 @@ const pedidoCompartidos = cargarCompartidos()
   .catch(() => { switchCompartidos.deshabilitar("No se pudieron cargar los compartidos"); });
 const switchCompartidos = montarSwitchCompartidos($("switchCompartidos"), () => { if (estado.gastos) pintar(); });
 
-// ---------- Filtros ----------
+// ---------- Selector de mes ----------
 
-MESES.forEach((m, i) => $("filtroMes").add(new Option(m, i + 1)));
-for (let y = 2025; y <= 2030; y++) $("filtroAnio").add(new Option(y, y));
-$("filtroMes").value = estado.mes;
-$("filtroAnio").value = estado.anio;
-
-$("filtroMes").addEventListener("change", e => { estado.mes = Number(e.target.value); estado.cat = ""; cargar(); });
-$("filtroAnio").addEventListener("change", e => { estado.anio = Number(e.target.value); estado.cat = ""; cargar(); });
+montarSelectorMes($("selectorMes"), {
+  mes: estado.mes,
+  anio: estado.anio,
+  anioMin: 2025,
+  anioMax: 2030,
+  alElegir: (mes, anio) => { estado.mes = mes; estado.anio = anio; estado.cat = ""; cargar(); }
+});
 
 // ---------- Carga ----------
 

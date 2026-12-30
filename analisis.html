@@ -17,7 +17,8 @@
   <style>
     .contenido { max-width: 1120px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 48px) 0; }
 
-    .encabezado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; margin-bottom: 24px; }
+    .encabezado { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; margin-bottom: 20px; }
+    .switch-wrap { margin-bottom: 16px; }
     h1 { font-size: clamp(28px, 4vw, 36px); }
     .estado { font-size: 15px; color: var(--text-secondary); padding: 24px 0; }
 
@@ -51,7 +52,7 @@
     .leyenda-graf i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 
     .tooltip {
-      position: absolute; pointer-events: none; z-index: 10; min-width: 140px;
+      position: absolute; pointer-events: none; z-index: 10; min-width: 140px; width: max-content; max-width: 100%;
       background: var(--surface-alta); border: 1px solid var(--border-fuerte);
       border-radius: 10px; padding: 8px 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
       font-size: 13px; color: var(--text-secondary); opacity: 0; transition: opacity 0.1s;
@@ -59,7 +60,7 @@
     .tooltip.visible { opacity: 1; }
     .tooltip .t-titulo { margin-bottom: 4px; }
     .tooltip .t-fila { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
-    .tooltip .t-fila b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .tooltip .t-fila b { white-space: nowrap; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
     .tooltip .t-key { display: inline-flex; align-items: center; gap: 6px; }
     .tooltip .t-key i { width: 10px; height: 2px; border-radius: 1px; display: inline-block; }
 
@@ -102,8 +103,9 @@
 <div class="contenido">
   <div class="encabezado">
     <h1>Análisis global</h1>
-    <div id="switchCompartidos"></div>
+    <div class="selector-mes" id="selectorMes"><span class="sk" style="height: 100%; border-radius: var(--radius-card)" aria-hidden="true"></span></div>
   </div>
+  <div class="switch-wrap" id="switchCompartidos"></div>
 
   <div id="carga">
     <p class="carga-mensaje" id="cargaMensaje" role="status"></p>
@@ -152,7 +154,7 @@
 
     <section class="seccion">
       <h2>Cuotas</h2>
-      <p class="bajada">Lo que pagás en cuotas cada mes. Tocá un mes para ver qué compras tienen cuota ese mes.</p>
+      <p class="bajada">Lo que pagás en cuotas cada mes. Elegí un mes, arriba o en el gráfico, para ver qué compras tienen cuota ese mes.</p>
       <div class="fila-cuotas">
         <div class="card">
           <div class="grafico" id="grafCuotas"></div>
@@ -186,6 +188,7 @@
 <script src="config.js"></script>
 <script src="comun.js"></script>
 <script src="formulario.js"></script>
+<script src="selector-mes.js"></script>
 <script src="analisis.js"></script>
 </body>
 </html>
