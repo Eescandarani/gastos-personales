@@ -1,5 +1,6 @@
 // Selector de mes: una tira de meses con scroll horizontal y el label del año
 // arriba. El chevron la despliega como calendario, con todos los meses y años.
+// Lo usan Gastos del mes, Global y el formulario de gasto (alta y edición).
 //
 // montarSelectorMes(cont, { mes, anio, anioMin, anioMax, opcional, enFlujo, alElegir })
 // - mes va de 1 a 12.
