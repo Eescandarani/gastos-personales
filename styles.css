@@ -355,6 +355,15 @@ body { padding-bottom: calc(var(--navbar-alto) + 32px + env(safe-area-inset-bott
   scrollbar-width: none; user-select: none; -webkit-user-select: none;
 }
 .mm-tira::-webkit-scrollbar { display: none; }
+/* Degradé en los extremos. Es una máscara, así sirve sobre cualquier fondo. La
+   fila del año (34px) lleva uno corto a la izquierda para no apagar el label.
+   --izq y --der los pone el JS: valen 0 donde ya no hay más meses. */
+.mm-tira {
+  --mascara:
+    linear-gradient(90deg, transparent, #000 min(var(--izq, 0px), 14px), #000 calc(100% - var(--der, 0px)), transparent) top / 100% 34px no-repeat,
+    linear-gradient(90deg, transparent, #000 var(--izq, 0px), #000 calc(100% - var(--der, 0px)), transparent) bottom / 100% calc(100% - 34px) no-repeat;
+  -webkit-mask: var(--mascara); mask: var(--mascara);
+}
 /* El label queda fijo a la izquierda hasta que lo empuja el del año siguiente */
 .mm-tira .mm-anio { flex: none; padding: 0 8px; }
 .mm-tira .mm-label { position: sticky; left: 18px; display: block; width: max-content; margin-left: 10px; }

@@ -67,6 +67,15 @@ function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, opcional, enFluj
     });
   }
 
+  // El degradé aparece de a poco al alejarse de cada punta de la lista
+  const DEGRADE = 48;
+  function pintarDegrade() {
+    const resto = tira.scrollWidth - tira.clientWidth - tira.scrollLeft;
+    tira.style.setProperty("--izq", Math.max(0, Math.min(DEGRADE, tira.scrollLeft)) + "px");
+    tira.style.setProperty("--der", Math.max(0, Math.min(DEGRADE, resto)) + "px");
+  }
+  tira.addEventListener("scroll", pintarDegrade, { passive: true });
+
   // Con Tab se entra a un solo mes por panel; entre meses se usan las flechas
   function enfocable(panel, k) {
     panel.querySelectorAll('[tabindex="0"]').forEach(b => { b.tabIndex = -1; });
@@ -223,6 +232,7 @@ function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, opcional, enFluj
   new ResizeObserver(() => {
     if (!ancho && tira.clientWidth) centrar(tira, boton(tira, referencia()), false);
     if (!cont.clientWidth || tira.clientWidth) ancho = tira.clientWidth;
+    if (tira.clientWidth) pintarDegrade();
   }).observe(cont);
   centrar(tira, boton(tira, referencia()), false);
 
