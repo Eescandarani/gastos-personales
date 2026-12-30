@@ -5,6 +5,14 @@
 // - mes va de 1 a 12.
 // - alElegir(mes, anio) se llama al tocar un mes. Scrollear no cambia el mes.
 
+// Resorte: arranca suave (ease-in), frena suave (ease-out) y se pasa un poco
+// antes de asentarse. Con menos amortiguación rebota más. Va de 0 a 1.
+function resorte(t, amortiguacion) {
+  const w = 7 / amortiguacion;
+  const wd = w * Math.sqrt(1 - amortiguacion ** 2);
+  return 1 - Math.exp(-7 * t) * (Math.cos(wd * t) + 7 / wd * Math.sin(wd * t));
+}
+
 function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, alElegir }) {
   const hoy = new Date();
   const claveHoy = hoy.getFullYear() * 12 + hoy.getMonth();
@@ -37,7 +45,9 @@ function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, alElegir }) {
   const calendario = cont.querySelector(".mm-calendario");
   const chevron = cont.querySelector(".mm-chevron");
   const boton = (panel, k) => panel.querySelector(`[data-k="${k}"]`);
-  const abierto = () => !calendario.classList.contains("hidden");
+  const icono = chevron.querySelector("svg");
+  let desplegado = false;
+  const abierto = () => desplegado;
 
   // Se mueve el scroll del panel a mano: scrollIntoView movería también la página
   function centrar(panel, el, suave) {
@@ -63,13 +73,57 @@ function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, alElegir }) {
   }
 
   function desplegar(abrir) {
-    tira.classList.toggle("hidden", abrir);
-    calendario.classList.toggle("hidden", !abrir);
+    const entra = abrir ? calendario : tira;
+    const sale = abrir ? tira : calendario;
+    const desde = modulo.offsetHeight; // si se toca a mitad de la animación, sigue desde ahí
+    animaciones.forEach(a => a.cancel());
+    animaciones = [];
+
+    desplegado = abrir;
+    entra.classList.remove("hidden", "saliendo");
+    entra.inert = false;
+    sale.classList.remove("saliendo");
+    sale.classList.add("hidden");
     modulo.classList.toggle("abierto", abrir);
     chevron.setAttribute("aria-expanded", abrir);
     chevron.setAttribute("aria-label", abrir ? "Cerrar el calendario" : "Ver todos los meses y años");
-    centrar(abrir ? calendario : tira, boton(abrir ? calendario : tira, elegido), false);
+    centrar(entra, boton(entra, elegido), false);
+
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) animar(desde, entra, sale, abrir);
   }
+
+  // El alto y el giro del chevron siguen el mismo resorte; los paneles se funden.
+  let animaciones = [];
+  function animar(desde, entra, sale, abrir) {
+    const hasta = modulo.offsetHeight;
+    const cerrado = cont.offsetHeight;
+    const recorrido = Math.max(1, (abrir ? hasta : altoAbierto) - cerrado);
+    if (abrir) altoAbierto = hasta;
+
+    const pasos = 40;
+    const altos = Array.from({ length: pasos + 1 }, (_, i) =>
+      i === pasos ? hasta : desde + (hasta - desde) * resorte(i / pasos, abrir ? 0.6 : 0.75));
+    const duracion = abrir ? 760 : 620;
+
+    sale.classList.remove("hidden");
+    sale.classList.add("saliendo");
+    sale.inert = true;
+    const salida = sale.animate({ opacity: [1, 0] }, { duration: 160, easing: "ease-out", fill: "forwards" });
+    salida.onfinish = () => {
+      sale.classList.remove("saliendo");
+      sale.classList.add("hidden");
+      sale.inert = false;
+      salida.cancel();
+    };
+
+    animaciones = [
+      salida,
+      modulo.animate({ height: altos.map(h => h + "px") }, { duration: duracion }),
+      icono.animate({ transform: altos.map(h => `rotate(${180 * (h - cerrado) / recorrido}deg)`) }, { duration: duracion }),
+      entra.animate({ opacity: [0, 1] }, { duration: 220, easing: "ease-in-out" })
+    ];
+  }
+  let altoAbierto = 0;
 
   function elegir(k) {
     const cambio = k !== elegido;
