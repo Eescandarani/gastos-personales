@@ -102,8 +102,8 @@ function montarSelectorMes(cont, { mes, anio, anioMin, anioMax, alElegir }) {
 
     const pasos = 40;
     const altos = Array.from({ length: pasos + 1 }, (_, i) =>
-      i === pasos ? hasta : desde + (hasta - desde) * resorte(i / pasos, abrir ? 0.6 : 0.75));
-    const duracion = abrir ? 760 : 620;
+      i === pasos ? hasta : desde + (hasta - desde) * resorte(i / pasos, abrir ? 0.7 : 0.8));
+    const duracion = abrir ? 480 : 400;
 
     sale.classList.remove("hidden");
     sale.classList.add("saliendo");
