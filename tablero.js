@@ -31,12 +31,11 @@ const switchCompartidos = montarSwitchCompartidos($("switchCompartidos"), () => 
 
 // ---------- Selector de mes ----------
 
-montarSliderMes($("sliderMes"), {
+montarSelectorMes($("selectorMes"), {
   mes: estado.mes,
   anio: estado.anio,
   anioMin: 2025,
   anioMax: 2030,
-  alMover: cambio => $("columnas").classList.toggle("eligiendo", cambio),
   alElegir: (mes, anio) => { estado.mes = mes; estado.anio = anio; estado.cat = ""; cargar(); }
 });
 

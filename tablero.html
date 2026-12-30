@@ -22,53 +22,54 @@
       gap: 16px 24px; margin-bottom: 28px;
     }
     .encabezado h1 { font-size: clamp(28px, 4vw, 36px); }
-    /* Slider de mes. Cada mes ocupa 1/12 de la pista y la perilla va al centro. */
-    .slider-mes {
-      flex: 1 1 300px; max-width: 460px; min-width: 0; padding: 6px 8px 10px;
+    /* Selector de mes. El contenedor reserva el alto cerrado y el módulo se
+       despliega por encima del tablero, así lo de abajo no salta. */
+    .selector-mes { flex: 1 1 300px; max-width: 460px; min-width: 0; height: 114px; position: relative; }
+    .mm-modulo {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 30; overflow: hidden;
       background: var(--surface); border-radius: var(--radius-card); border: 1px solid var(--border);
     }
-    .sm-cab { display: flex; align-items: center; justify-content: space-between; padding-left: 8px; }
-    .sm-mes { font-size: 20px; font-weight: 600; letter-spacing: -0.3px; }
-    .sm-anio { display: flex; align-items: center; }
-    .sm-anio-valor { font-size: var(--font-input); font-variant-numeric: tabular-nums; }
-    .sm-anio button {
-      width: 44px; height: 44px; border: none; border-radius: 50%; background: transparent;
-      color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center;
+    .mm-modulo.abierto { background: var(--surface-alta); border-color: var(--border-fuerte); box-shadow: 0 16px 40px rgba(0,0,0,0.55); }
+    .mm-label { font-size: 14px; font-weight: 600; color: var(--text-secondary); line-height: 20px; }
+    .mm-meses button {
+      height: 44px; border: none; border-radius: 12px; background: transparent; color: var(--text);
+      font-family: inherit; font-size: var(--font-input); font-weight: 500; cursor: pointer;
+      -webkit-tap-highlight-color: transparent; transition: background 0.18s, color 0.18s;
     }
-    .sm-anio button:active { background: var(--muted-fill); }
-    .sm-anio button:disabled { opacity: 0.25; cursor: default; }
+    .mm-meses .hoy { color: var(--accent); }
+    .mm-meses [aria-pressed="true"] { background: var(--btn); color: var(--btn-text); font-weight: 600; }
+    .mm-meses button:focus-visible, .mm-chevron:focus-visible { outline: 2px solid var(--text); outline-offset: -4px; }
+    .mm-meses [aria-pressed="true"]:focus-visible { outline-color: var(--btn-text); }
 
-    /* pan-y: el dedo puede scrollear la página aunque arranque sobre el slider */
-    .sm-pista {
-      position: relative; height: 60px; cursor: pointer; touch-action: pan-y;
-      user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    .mm-tira {
+      display: flex; overflow-x: auto; overscroll-behavior-x: contain; padding: 10px 0 0;
+      scrollbar-width: none; user-select: none; -webkit-user-select: none;
     }
-    .sm-pista input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
-    .sm-riel {
-      position: absolute; top: 17px; height: 6px; border-radius: 3px; background: var(--muted-fill);
-      left: calc(100% / 24 - 6px); right: calc(100% / 24 - 6px);
-    }
-    .sm-perilla {
-      position: absolute; top: 6px; left: calc((var(--pos) + 0.5) * 100% / 12); z-index: 1;
-      width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: #fff;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.4); transition: left 0.18s ease-out, transform 0.18s;
-    }
-    .arrastrando { cursor: grabbing; }
-    .arrastrando .sm-perilla { transform: scale(1.15); transition-duration: 0.08s, 0.18s; }
-    .sm-pista:not(.con-puntero) input:focus-visible ~ .sm-perilla { outline: 2px solid var(--text); outline-offset: 3px; }
-    .sm-meses { display: grid; grid-template-columns: repeat(12, 1fr); }
-    .sm-meses span { display: flex; flex-direction: column; align-items: center; color: var(--text-secondary); }
-    .sm-meses i { position: relative; width: 4px; height: 4px; margin: 18px 0; border-radius: 50%; background: var(--label); }
-    .sm-meses b { font-size: 12px; font-weight: 500; line-height: 16px; }
-    .sm-meses em { font-style: normal; }
-    .sm-meses .elegido b { color: var(--text); font-weight: 700; }
-    .sm-meses .hoy b { color: var(--accent); }
-    @media (max-width: 359px) { .sm-meses em { display: none; } }
-    @media (prefers-reduced-motion: reduce) { .sm-perilla { transition: none; } }
+    .mm-tira::-webkit-scrollbar { display: none; }
+    /* El label queda fijo a la izquierda hasta que lo empuja el del año siguiente */
+    .mm-tira .mm-anio { flex: none; padding: 0 8px; }
+    .mm-tira .mm-label { position: sticky; left: 18px; display: block; width: max-content; margin-left: 10px; }
+    .mm-tira .mm-meses { display: flex; margin-top: 4px; }
+    .mm-tira .mm-meses button { width: 62px; }
 
-    /* Mientras se elige otro mes, lo de abajo todavía es del anterior */
-    #columnas { transition: opacity 0.18s; }
-    #columnas.eligiendo { opacity: 0.35; }
+    .mm-calendario { max-height: min(420px, 56vh); overflow-y: auto; overscroll-behavior: contain; padding: 0 8px; }
+    .mm-calendario .mm-label { display: block; position: sticky; top: 0; z-index: 1; padding: 12px 10px 6px; background: var(--surface-alta); }
+    .mm-calendario .mm-meses { display: grid; grid-template-columns: repeat(6, 1fr); }
+    .mm-calendario .mm-meses button { font-size: 15px; }
+
+    .mm-chevron {
+      display: flex; align-items: center; justify-content: center; width: 100%; height: 34px;
+      border: none; background: transparent; color: var(--text-secondary); cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mm-chevron svg { transition: transform 0.2s; }
+    .abierto .mm-chevron { height: 44px; border-top: 1px solid var(--border); }
+    .abierto .mm-chevron svg { transform: rotate(180deg); }
+    @media (hover: hover) {
+      .mm-meses button:not([aria-pressed="true"]):hover { background: var(--muted-fill); }
+      .mm-chevron:hover { color: var(--text); }
+    }
+    @media (prefers-reduced-motion: reduce) { .mm-chevron svg { transition: none; } }
 
     .estado { font-size: 15px; color: var(--text-secondary); padding: 24px 0; }
 
@@ -199,7 +200,7 @@
 <div class="contenido">
   <div class="encabezado">
     <h1>Gastos del mes</h1>
-    <div class="slider-mes" id="sliderMes"></div>
+    <div class="selector-mes" id="selectorMes"></div>
   </div>
 
   <div id="carga">
@@ -300,7 +301,7 @@
 <script src="config.js"></script>
 <script src="comun.js"></script>
 <script src="formulario.js"></script>
-<script src="slider-mes.js"></script>
+<script src="selector-mes.js"></script>
 <script src="tablero.js"></script>
 </body>
 </html>
